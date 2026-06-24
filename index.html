@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <!-- TỐI ƯU MOBILE: Chặn zoom lộn xộn, vừa khít màn hình thiết bị -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Thử Thách Nhà Khoa Học Nhí - Đấu 4 Đội</title>
+    <!-- Thêm Preconnect để tải font nhanh và không bị lỗi tiếng Việt -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800;900&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    
+    <style>
+        body {
+            font-family: 'Nunito', system-ui, -apple-system, sans-serif;
+            user-select: none;
+            overflow: hidden;
+            /* TỐI ƯU MOBILE: Loại bỏ hiệu ứng nháy xanh khi chạm trên Android/iOS */
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+
+        /* TỐI ƯU HÓA: Tắt nền chuyển động liên tục gây tốn CPU */
+        .bg-animated {
+            background: linear-gradient(-45deg, #e0f7fa, #fce4ec, #e8f5e9, #e3f2fd);
+        }
+
+        /* TỐI ƯU HÓA: Bỏ hiệu ứng blur kính mờ, dùng nền màu đặc pha trong suốt */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.95);
+            border: 3px solid rgba(255, 255, 255, 0.8);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+        }
+
+        /* 3D Button Style */
+        .btn-3d {
+            transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.2s;
+        }
+        .btn-3d:active:not(:disabled) {
+            transform: translateY(4px);
+            box-shadow: 0 0px 0px rgba(0,0,0,0) !important;
+            margin-bottom: -4px;
+        }
+        
+        .btn-shadow-blue { box-shadow: 0 4px 0px #2563eb; }
+        .btn-shadow-green { box-shadow: 0 4px 0px #16a34a; }
+        .btn-shadow-slate { box-shadow: 0 4px 0px #475569; }
+        .btn-shadow-white { box-shadow: 0 4px 0px #cbd5e1; }
+
+        @media (min-width: 768px) {
+            .btn-shadow-blue { box-shadow: 0 6px 0px #2563eb; }
+            .btn-shadow-green { box-shadow: 0 6px 0px #16a34a; }
+            .btn-shadow-slate { box-shadow: 0 6px 0px #475569; }
+            .btn-shadow-white { box-shadow: 0 6px 0px #cbd5e1; }
+            .btn-3d:active:not(:disabled) {
+                transform: translateY(6px);
+                margin-bottom: -6px;
+            }
+        }
+
+        /* Animations */
+        .correct-anim { animation: pulse-green 0.6s cubic-bezier(0.25, 1, 0.5, 1); }
+        .wrong-anim { animation: shake-red 0.5s cubic-bezier(0.36, 0.07, 0.19, 0.97) both; }
+        .slide-up-anim { animation: slideUp 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+
+        @keyframes pulse-green {
+            0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.8); transform: scale(1); }
+            50% { transform: scale(1.02); }
+            100% { box-shadow: 0 0 0 20px rgba(34, 197, 94, 0); transform: scale(1); }
+        }
+        @keyframes shake-red {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-5px); }
+            40%, 80% { transform: translateX(5px); }
+        }
+        @keyframes slideUp {
+            0% { transform: translateY(20px) scale(0.95); opacity: 0; }
+            100% { transform: translateY(0) scale(1); opacity: 1; }
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 4px; height: 4px; }
+        ::-webkit-scrollbar-track { background: rgba(255,255,255,0.3); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.2); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(0,0,0,0.4); }
+
+        .text-stroke-white { -webkit-text-stroke: 1.5px white; paint-order: stroke fill; }
+    </style>
+</head>
+<!-- TỐI ƯU MOBILE: Dùng h-[100dvh] để không bị lẹm thanh địa chỉ trên iOS/Android -->
+<body class="h-[100dvh] w-screen bg-animated flex flex-col text-slate-800 relative">
+
+    <!-- FLOATING BACKGROUND ELEMENTS -->
+    <div class="absolute top-10 left-4 md:left-10 text-4xl md:text-6xl opacity-20 pointer-events-none transform -rotate-12">🦁</div>
+    <div class="absolute bottom-20 left-4 md:left-20 text-5xl md:text-7xl opacity-20 pointer-events-none transform rotate-12">🐘</div>
+    <div class="absolute top-32 right-4 md:right-20 text-4xl md:text-6xl opacity-20 pointer-events-none transform rotate-45">🐧</div>
+    <div class="absolute bottom-10 right-4 md:right-32 text-5xl md:text-7xl opacity-20 pointer-events-none transform -rotate-12">🦒</div>
+
+    <!-- HEADER & TEACHER CONTROLS -->
+    <header class="bg-white/95 shadow-sm h-12 md:h-16 flex items-center justify-between px-3 md:px-6 shrink-0 relative z-40 border-b-2 border-slate-100">
+        <div class="flex items-center gap-2 md:gap-3">
+            <div class="bg-gradient-to-br from-green-400 to-emerald-600 text-white p-1.5 md:p-2.5 rounded-lg md:rounded-xl shadow-md"><i class="fa-solid fa-flask text-sm md:text-lg"></i></div>
+            <h1 class="text-lg md:text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-green-600 to-teal-600 uppercase tracking-widest truncate">Khoa Học Nhí</h1>
+        </div>
+        <div>
+            <button onclick="toggleTeacherPanel()" class="btn-3d text-slate-600 bg-white border-2 border-slate-200 hover:text-slate-900 hover:border-slate-300 w-8 h-8 md:w-10 md:h-10 rounded-full flex items-center justify-center transition">
+                <i class="fa-solid fa-gear text-sm md:text-base"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- TEACHER SETTINGS MODAL -->
+    <div id="teacher-panel" class="hidden absolute top-14 md:top-20 right-2 md:right-6 w-[280px] md:w-80 bg-white rounded-2xl md:rounded-3xl shadow-2xl border-2 md:border-4 border-slate-100 z-50 overflow-hidden transform transition-all">
+        <div class="bg-gradient-to-r from-slate-800 to-slate-700 text-white p-3 md:p-4 font-bold flex justify-between items-center text-sm md:text-base">
+            <span><i class="fa-solid fa-sliders mr-2"></i> Cài đặt trận đấu</span>
+            <button onclick="toggleTeacherPanel()" class="hover:text-red-400 text-lg md:text-xl p-1"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="p-4 space-y-4 text-xs md:text-sm font-bold text-slate-600">
+            <div>
+                <label class="block mb-1"><i class="fa-solid fa-rotate mr-1 text-blue-500"></i> Số vòng chơi:</label>
+                <select id="cfg-rounds" class="w-full p-2 md:p-3 border-2 border-slate-200 rounded-lg md:rounded-xl bg-slate-50 focus:border-blue-500 outline-none">
+                    <option value="3">3 Vòng</option>
+                    <option value="5" selected>5 Vòng</option>
+                    <option value="10">10 Vòng</option>
+                </select>
+            </div>
+            <div>
+                <label class="block mb-1"><i class="fa-solid fa-stopwatch mr-1 text-green-500"></i> T.gian mỗi lượt:</label>
+                <select id="cfg-time" class="w-full p-2 md:p-3 border-2 border-slate-200 rounded-lg md:rounded-xl bg-slate-50 focus:border-blue-500 outline-none">
+                    <option value="20">20 Giây</option>
+                    <option value="30" selected>30 Giây</option>
+                    <option value="45">45 Giây</option>
+                </select>
+            </div>
+            <div class="flex items-center justify-between p-2 md:p-3 bg-slate-50 rounded-lg md:rounded-xl border-2 border-slate-100">
+                <span>Cho Cướp điểm</span>
+                <input type="checkbox" id="cfg-steal" checked class="w-5 h-5 accent-green-500 cursor-pointer">
+            </div>
+            <div class="flex items-center justify-between p-2 md:p-3 bg-slate-50 rounded-lg md:rounded-xl border-2 border-slate-100">
+                <span>Trừ điểm sai</span>
+                <input type="checkbox" id="cfg-penalty" checked class="w-5 h-5 accent-red-500 cursor-pointer">
+            </div>
+            <button onclick="forceResetGame()" class="btn-3d w-full mt-2 py-2 md:py-3 bg-red-100 text-red-600 rounded-lg md:rounded-xl hover:bg-red-200 border-2 border-red-200 font-black text-xs md:text-sm">
+                <i class="fa-solid fa-power-off mr-1"></i> KHỞI ĐỘNG LẠI
+            </button>
+        </div>
+    </div>
+
+    <!-- MAIN CONTENT AREA -->
+    <main class="flex-1 relative overflow-hidden flex flex-col min-h-0">
+        
+        <!-- SCREEN 1: SETUP -->
+        <div id="screen-setup" class="absolute inset-0 z-30 flex flex-col items-center justify-center overflow-y-auto p-3">
+            <div class="max-w-5xl w-full mx-auto text-center">
+                <div class="inline-block bg-white/90 px-3 py-1 rounded-full font-black text-green-700 tracking-widest mb-2 border-2 border-white shadow-sm text-[10px] md:text-sm uppercase">
+                    Thử Thách Khoa Học
+                </div>
+                <h2 class="text-2xl md:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-b from-green-500 to-emerald-700 mb-3 md:mb-6 drop-shadow-xl text-stroke-white pb-1 leading-tight uppercase px-2">
+                    KHÁM PHÁ ĐỘNG VẬT
+                </h2>
+                
+                <div class="glass-panel rounded-2xl md:rounded-[1.5rem] p-3 md:p-8 mb-4 max-w-4xl mx-auto relative overflow-hidden w-full">
+                    <div class="absolute top-0 left-0 w-full h-1 md:h-2 bg-gradient-to-r from-green-400 via-blue-500 to-purple-500"></div>
+                    <h3 class="text-lg md:text-2xl font-black mb-3 md:mb-5 text-slate-800 flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-users text-blue-500"></i> ĐẶT TÊN 4 ĐỘI
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-4" id="team-setup-container">
+                        <!-- Rendered by JS -->
+                    </div>
+                </div>
+
+                <button onclick="startGame()" class="btn-3d btn-shadow-green bg-gradient-to-b from-green-400 to-green-600 text-white text-lg md:text-2xl font-black px-8 md:px-12 py-3 md:py-4 rounded-full border-2 md:border-4 border-white/40 mb-4">
+                    <i class="fa-solid fa-play mr-1"></i> BẮT ĐẦU NGAY!
+                </button>
+            </div>
+        </div>
+
+        <!-- SCREEN 2: GAMEPLAY -->
+        <div id="screen-game" class="absolute inset-0 z-20 hidden flex flex-col md:flex-row h-full">
+            
+            <!-- Sidebar: Scoreboard -->
+            <!-- TỐI ƯU MOBILE: Bảng điểm chuyển thành dạng lưới ngang ở trên cùng trên mobile -->
+            <aside class="w-full md:w-72 bg-white border-b-2 md:border-b-0 md:border-r-4 border-slate-100 flex flex-col shadow-md md:shadow-2xl z-10 shrink-0 max-h-[30vh] md:max-h-none">
+                <div class="p-2 md:p-4 bg-gradient-to-br from-slate-800 to-slate-900 text-white text-center shadow-md relative overflow-hidden flex flex-row md:flex-col justify-between md:justify-center items-center">
+                    <div class="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/stardust.png')] opacity-20"></div>
+                    <h3 class="text-sm md:text-xl font-black tracking-wider relative z-10 hidden md:block"><i class="fa-solid fa-trophy text-yellow-400 mr-2"></i> BẢNG ĐIỂM</h3>
+                    <h3 class="text-sm md:text-xl font-black tracking-wider relative z-10 md:hidden"><i class="fa-solid fa-trophy text-yellow-400 mr-1"></i> ĐIỂM SỐ</h3>
+                    <div class="bg-white/20 px-2 md:px-4 py-0.5 md:py-1 rounded-full text-[10px] md:text-sm font-bold text-yellow-300 border border-white/10 relative z-10" id="round-info">Vòng 1/5</div>
+                </div>
+                <!-- Bố cục lưới 2x2 cho mobile -->
+                <div id="scoreboard-container" class="flex-1 overflow-y-auto p-1.5 md:p-3 grid grid-cols-2 md:grid-cols-1 gap-1.5 md:gap-3 content-start bg-slate-50 md:bg-white">
+                    <!-- Score cards rendered by JS -->
+                </div>
+            </aside>
+
+            <!-- Main Play Area -->
+            <section class="flex-1 flex flex-col relative min-w-0 min-h-0 bg-white/50">
+                
+                <!-- Turn Indicator & Timer -->
+                <div class="p-2 md:p-4 flex justify-between items-center shrink-0 max-w-5xl mx-auto w-full">
+                    <div id="turn-banner" class="glass-panel px-3 py-1.5 md:px-5 md:py-3 rounded-xl md:rounded-2xl flex items-center gap-2 md:gap-4 shadow-sm md:shadow-lg border-l-4 md:border-b-4 md:border-l-0 border-blue-500 transform transition-all scale-100 origin-left">
+                        <div class="text-xl md:text-3xl hidden md:block" id="turn-icon"><i class="fa-solid fa-user-astronaut"></i></div>
+                        <div>
+                            <div class="text-[8px] md:text-[10px] font-black text-slate-400 uppercase tracking-widest mb-0.5 leading-none">ĐẾN LƯỢT</div>
+                            <div class="text-base md:text-2xl font-black text-slate-800 drop-shadow-sm leading-none" id="turn-team-name">Đội 1</div>
+                        </div>
+                    </div>
+
+                    <!-- Timer thu nhỏ trên mobile -->
+                    <div class="bg-white w-12 h-12 md:w-16 md:h-16 rounded-full md:rounded-2xl flex flex-col items-center justify-center border-2 md:border-4 border-slate-100 shadow-md md:shadow-xl relative transform rotate-0 md:rotate-3 transition duration-300 shrink-0">
+                        <svg class="absolute inset-0 w-full h-full -rotate-90 scale-90" viewBox="0 0 112 112">
+                            <circle cx="56" cy="56" r="48" stroke="currentColor" stroke-width="8" fill="transparent" class="text-slate-100"></circle>
+                            <circle id="timer-ring" cx="56" cy="56" r="48" stroke="currentColor" stroke-width="10" stroke-linecap="round" fill="transparent" stroke-dasharray="301.6" stroke-dashoffset="0" class="text-green-500 transition-all duration-1000 linear"></circle>
+                        </svg>
+                        <span class="text-lg md:text-xl font-black text-slate-800 z-10 leading-none mt-0.5" id="timer-text">30</span>
+                    </div>
+                </div>
+
+                <!-- Question Area -->
+                <div class="flex-1 flex flex-col items-center justify-start md:justify-center p-2 md:p-4 w-full max-w-5xl mx-auto min-h-0 overflow-y-auto">
+                    <div id="question-card" class="w-full glass-panel rounded-xl md:rounded-[1.5rem] p-3 md:p-6 shadow-sm md:shadow-xl opacity-0 border-t-4 md:border-t-8 border-t-white mt-1 md:my-auto shrink-0 flex flex-col">
+                        
+                        <div class="flex justify-between items-start mb-2 shrink-0">
+                            <span class="bg-gradient-to-r from-blue-500 to-cyan-500 text-white px-2 py-0.5 md:px-3 md:py-1 rounded-md md:rounded-full text-[9px] md:text-xs font-black shadow-sm uppercase tracking-wider leading-none flex items-center" id="question-category">Trắc nghiệm</span>
+                            <span class="bg-yellow-400 text-yellow-900 px-2 py-0.5 md:px-3 md:py-1 rounded-md md:rounded-full text-[9px] md:text-xs font-black shadow-sm border border-yellow-200 animate-pulse leading-none flex items-center"><i class="fa-solid fa-bolt mr-1"></i> +5đ Nhanh</span>
+                        </div>
+
+                        <h2 id="question-text" class="text-base md:text-2xl lg:text-3xl font-black text-slate-800 mb-3 md:mb-5 leading-snug break-words whitespace-pre-wrap shrink-0">Câu hỏi?</h2>
+                        
+                        <!-- Answers Grid -->
+                        <div id="answers-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2 md:gap-3 shrink-0">
+                            <!-- Buttons rendered by JS -->
+                        </div>
+
+                        <!-- Feedback Area -->
+                        <div id="feedback-area" class="hidden mt-3 p-2 md:p-3 rounded-lg md:rounded-xl border-2 md:border-4 text-center text-sm md:text-lg font-black shadow-inner transform transition-all break-words shrink-0 bg-white">
+                        </div>
+                    </div>
+                    
+                    <!-- Next Button -->
+                    <div class="mt-3 mb-2 h-10 md:h-12 w-full flex justify-center shrink-0">
+                        <button id="btn-next-turn" onclick="nextTurn()" class="hidden btn-3d btn-shadow-slate bg-slate-800 text-white px-6 py-2 md:px-8 md:py-2.5 rounded-lg md:rounded-xl font-black shadow-md hover:bg-slate-700 text-xs md:text-sm border-2 border-slate-600 uppercase">
+                            TIẾP TỤC <i class="fa-solid fa-arrow-right ml-1"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- OVERLAY: STEAL PHASE -->
+                <div id="steal-overlay" class="absolute inset-0 bg-slate-900/95 z-30 hidden flex flex-col items-center justify-center p-3 md:p-8 text-center overflow-y-auto">
+                    <div class="bg-white rounded-2xl md:rounded-[2rem] p-4 md:p-8 max-w-2xl w-full mx-auto shadow-[0_0_30px_rgba(234,179,8,0.3)] border-4 md:border-8 border-yellow-400 transform scale-100 slide-up-anim my-auto shrink-0">
+                        <div class="text-4xl md:text-6xl text-yellow-500 mb-2 md:mb-4"><i class="fa-solid fa-bolt fa-bounce"></i></div>
+                        <h2 class="text-2xl md:text-4xl font-black text-slate-800 mb-1 uppercase text-red-600 drop-shadow-sm text-stroke-white">CƠ HỘI CƯỚP ĐIỂM!</h2>
+                        <p class="text-xs md:text-lg text-slate-500 mb-4 md:mb-6 font-bold">Đội khác đã trả lời sai!</p>
+                        
+                        <div class="text-5xl md:text-7xl font-black text-red-500 mb-6 md:mb-8 drop-shadow-md" id="steal-timer">10</div>
+
+                        <div id="steal-buttons" class="flex flex-col sm:flex-row flex-wrap justify-center gap-2 md:gap-3">
+                            <!-- Rendered by JS -->
+                        </div>
+                    </div>
+                </div>
+
+            </section>
+        </div>
+
+        <!-- SCREEN 3: END GAME -->
+        <div id="screen-end" class="absolute inset-0 z-40 hidden flex flex-col items-center justify-center bg-gradient-to-b from-slate-900 via-indigo-900 to-purple-900 overflow-y-auto py-4">
+            <div class="max-w-4xl w-full px-3 md:px-4 text-center relative flex flex-col justify-center min-h-full">
+                <!-- Sparkles -->
+                <div class="absolute top-2 left-4 text-yellow-300 text-xl md:text-3xl animate-pulse">✨</div>
+                <div class="absolute top-10 right-4 text-yellow-300 text-2xl md:text-4xl animate-pulse delay-100">✨</div>
+                
+                <h2 class="text-3xl md:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-b from-yellow-300 to-yellow-600 mb-1 uppercase drop-shadow-[0_0_15px_rgba(250,204,21,0.5)] text-stroke-white shrink-0 mt-4">VỊ VUA TRI THỨC</h2>
+                <p class="text-xs md:text-sm text-blue-200 mb-4 md:mb-6 font-bold tracking-widest uppercase shrink-0">Cuộc đua đã kết thúc!</p>
+
+                <!-- Podium -->
+                <div class="flex flex-row items-end justify-center gap-1.5 md:gap-3 mb-4 md:mb-6 h-32 md:h-48 shrink-0" id="podium-container">
+                    <!-- Podium rendered by JS -->
+                </div>
+
+                <div class="bg-white/10 p-3 md:p-5 rounded-xl md:rounded-[1.5rem] max-w-2xl mx-auto mb-4 border border-white/20 shadow-xl w-full shrink-0">
+                    <h3 class="text-sm md:text-xl font-black text-white mb-2 border-b border-white/20 pb-1.5 text-left"><i class="fa-solid fa-list-ol text-blue-400 mr-1.5"></i> Xếp hạng chi tiết</h3>
+                    <div id="final-ranking-list" class="space-y-1.5 md:space-y-2">
+                        <!-- Rendered by JS -->
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row justify-center gap-2 md:gap-4 shrink-0 mb-4">
+                    <button onclick="playAgain()" class="btn-3d btn-shadow-blue bg-blue-500 text-white px-4 py-2.5 md:px-6 md:py-3 rounded-lg md:rounded-xl font-black text-sm md:text-lg border-2 border-blue-400">
+                        <i class="fa-solid fa-rotate-left mr-1"></i> CHƠI LẠI NGAY
+                    </button>
+                    <button onclick="newGame()" class="btn-3d btn-shadow-slate bg-slate-700 text-white px-4 py-2.5 md:px-6 md:py-3 rounded-lg md:rounded-xl font-black text-sm md:text-lg border-2 border-slate-600">
+                        <i class="fa-solid fa-users mr-1"></i> TẠO ĐỘI MỚI
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- TOAST NOTIFICATIONS -->
+    <div id="toast-container" class="fixed top-16 md:bottom-6 md:top-auto left-1/2 -translate-x-1/2 md:translate-x-0 md:left-auto md:right-6 z-50 flex flex-col gap-2 w-[90%] md:w-auto pointer-events-none"></div>
+
+    <script>
+        // ==========================================
+        // 1. DATA: NGÂN HÀNG CÂU HỎI
+        // ==========================================
+        const questionBank = [
+            { id: 1, type: "mcq", question: "Động vật nào trên cạn lớn nhất thế giới hiện nay?", options: ["Voi châu Phi", "Hươu cao cổ", "Gấu nâu", "Tê giác"], correct: 0, explanation: "Voi châu Phi là loài động vật trên cạn lớn nhất, nặng tới 6 tấn!" },
+            { id: 2, type: "mcq", question: "Loài chim nào lớn nhất thế giới nhưng không biết bay?", options: ["Đà điểu", "Chim cánh cụt", "Chim Kiwi", "Đại bàng"], correct: 0, explanation: "Đà điểu là chim lớn nhất, có thể chạy rất nhanh nhưng không thể bay." },
+            { id: 3, type: "tf", question: "Cá mập là loài động vật có vú.", options: ["Đúng", "Sai"], correct: 1, explanation: "Cá mập là loài cá sụn, không phải động vật có vú như cá voi hay cá heo." },
+            { id: 4, type: "mcq", question: "Con vật nào được mệnh danh là 'Chúa tể sơn lâm'?", options: ["Sư tử", "Hổ", "Báo đốm", "Gấu"], correct: 1, explanation: "Ở văn hóa châu Á, Hổ được gọi là 'Chúa tể sơn lâm'." },
+            { id: 5, type: "mcq", question: "Thức ăn chính của Gấu Trúc là gì?", options: ["Thịt cá", "Mật ong", "Cây tre, trúc", "Hoa quả"], correct: 2, explanation: "Gấu trúc ăn tới 12-38kg tre, trúc mỗi ngày." },
+            { id: 6, type: "tf", question: "Dơi là loài động vật có vú duy nhất biết bay thật sự.", options: ["Đúng", "Sai"], correct: 0, explanation: "Chính xác! Các loài khác như sóc bay chỉ là lướt, dơi mới là loài thú bay thực sự." },
+            { id: 7, type: "mcq", question: "Động vật nào chạy nhanh nhất trên mặt đất?", options: ["Ngựa vằn", "Sư tử", "Báo hoa mai", "Báo săn (Cheetah)"], correct: 3, explanation: "Báo săn (Cheetah) có thể đạt tốc độ hơn 110km/h trong thời gian ngắn." },
+            { id: 8, type: "mcq", question: "Côn trùng nào nổi tiếng với việc làm ra mật?", options: ["Kiến", "Ong", "Bướm", "Nhện"], correct: 1, explanation: "Ong mật thu thập mật hoa để tạo ra mật ong ngọt ngào." },
+            { id: 9, type: "tf", question: "Máu của bạch tuộc có màu đỏ giống con người.", options: ["Đúng", "Sai"], correct: 1, explanation: "Máu của bạch tuộc có màu xanh lam vì chứa đồng thay vì sắt (hemoglobin)." },
+            { id: 10, type: "mcq", question: "Con vật nào có chiếc cổ dài nhất?", options: ["Lạc đà", "Hươu cao cổ", "Đà điểu", "Ngựa"], correct: 1, explanation: "Hươu cao cổ có chiếc cổ rất dài để ăn lá cây trên cao, dù chúng cũng chỉ có 7 đốt sống cổ như người." },
+            { id: 11, type: "mcq", question: "Loài vật nào ngủ đông lâu nhất?", options: ["Sóc đất", "Gấu xám", "Rắn", "Ếch"], correct: 0, explanation: "Sóc đất Bắc Cực có thể ngủ đông tới 8 tháng trong năm." },
+            { id: 12, type: "mcq", question: "Tê giác có đặc điểm nổi bật nào trên mũi?", options: ["Cái vòi", "Sừng", "Răng nanh", "Râu dài"], correct: 1, explanation: "Tê giác có 1 hoặc 2 chiếc sừng mọc trên mõm, làm từ keratin (giống móng tay người)." },
+            { id: 13, type: "tf", question: "Ếch bắt mồi bằng mắt.", options: ["Đúng", "Sai"], correct: 1, explanation: "Ếch bắt mồi bằng chiếc lưỡi dài và dính của chúng, không phải bằng mắt (mắt để nhìn và trợ giúp nuốt)." },
+            { id: 14, type: "mcq", question: "Động vật có vú nào sống dưới biển lớn nhất?", options: ["Cá mập trắng", "Cá voi xanh", "Cá heo", "Hải cẩu"], correct: 1, explanation: "Cá voi xanh là động vật lớn nhất từng tồn tại trên Trái Đất, lớn hơn cả khủng long." },
+            { id: 15, type: "mcq", question: "Chim cánh cụt sống tự nhiên ở đâu?", options: ["Bắc Cực", "Nam Cực", "Sa mạc", "Rừng nhiệt đới"], correct: 1, explanation: "Chim cánh cụt sinh sống tự nhiên ở khu vực Nam bán cầu, chủ yếu là Nam Cực." },
+            { id: 16, type: "mcq", question: "Loài nào sau đây là động vật lưỡng cư?", options: ["Rắn", "Cá sấu", "Ếch", "Rùa"], correct: 2, explanation: "Ếch là động vật lưỡng cư, sống được cả dưới nước và trên cạn." },
+            { id: 17, type: "tf", question: "Cá ngựa đực là con mang thai và sinh con.", options: ["Đúng", "Sai"], correct: 0, explanation: "Cá ngựa cái đẻ trứng vào túi bụng của cá ngựa đực, con đực sẽ ấp và sinh con." },
+            { id: 18, type: "mcq", question: "Động vật nào có túi để nuôi con?", options: ["Gấu Koala", "Kangaroo (Chuột túi)", "Cả A và B đều đúng", "Chỉ B đúng"], correct: 2, explanation: "Cả Kangaroo và Koala đều là thú có túi đặc trưng của Úc." },
+            { id: 19, type: "mcq", question: "Con chó có khứu giác (ngửi) nhạy bén hơn con người khoảng bao nhiêu lần?", options: ["10 lần", "100 lần", "10.000 đến 100.000 lần", "1.000.000 lần"], correct: 2, explanation: "Khứu giác của chó cực kỳ tuyệt vời, gấp hàng vạn lần con người." },
+            { id: 20, type: "tf", question: "Nhện là côn trùng.", options: ["Đúng", "Sai"], correct: 1, explanation: "Nhện thuộc lớp Hình nhện (Arachnida) với 8 chân, trong khi côn trùng có 6 chân." },
+            { id: 21, type: "mcq", question: "Con vật nào có khả năng thay đổi màu sắc để ngụy trang xuất sắc nhất?", options: ["Tắc kè hoa", "Rắn lục", "Bướm", "Chim gõ kiến"], correct: 0, explanation: "Tắc kè hoa nổi tiếng với khả năng đổi màu da theo môi trường, nhiệt độ và cảm xúc." },
+            { id: 22, type: "mcq", question: "Hải ly thường xây dựng cái gì trên sông suối?", options: ["Tổ chim", "Đập nước", "Hang sâu dưới đất", "Bể bơi"], correct: 1, explanation: "Hải ly là 'kỹ sư' của tự nhiên, chúng xây các đập nước bằng cành cây và bùn." },
+            { id: 23, type: "tf", question: "Thỏ nhai lại thức ăn giống như bò.", options: ["Đúng", "Sai"], correct: 1, explanation: "Thỏ không nhai lại. Chúng có hệ tiêu hóa khác biệt (ăn phân mềm của chính mình để hấp thụ lại dinh dưỡng)." },
+            { id: 24, type: "mcq", question: "Loài chim nào tượng trưng cho hòa bình?", options: ["Chim ưng", "Chim bồ câu", "Chim én", "Chim sẻ"], correct: 1, explanation: "Chim bồ câu trắng mang cành ô liu từ lâu đã là biểu tượng quốc tế của hòa bình." },
+            { id: 25, type: "mcq", question: "Tên gọi khác của Lợn biển là gì?", options: ["Bò biển", "Chó biển", "Sư tử biển", "Ngựa biển"], correct: 0, explanation: "Lợn biển (Manatee) hoặc bò biển (Dugong) là những loài thú biển ăn cỏ hiền lành." }
+        ];
+
+        // ==========================================
+        // 2. STATE (TRẠNG THÁI GAME)
+        // ==========================================
+        const DEFAULT_COLORS = [
+            { id: 'red', class: 'bg-red-500', textClass: 'text-red-500', borderClass: 'border-red-500', name: 'Đỏ', bgLight: 'bg-red-50' },
+            { id: 'blue', class: 'bg-blue-500', textClass: 'text-blue-500', borderClass: 'border-blue-500', name: 'Xanh d.', bgLight: 'bg-blue-50' },
+            { id: 'green', class: 'bg-green-500', textClass: 'text-green-500', borderClass: 'border-green-500', name: 'Xanh l.', bgLight: 'bg-green-50' },
+            { id: 'yellow', class: 'bg-yellow-500', textClass: 'text-yellow-500', borderClass: 'border-yellow-500', name: 'Vàng', bgLight: 'bg-yellow-50' },
+            { id: 'purple', class: 'bg-purple-500', textClass: 'text-purple-500', borderClass: 'border-purple-500', name: 'Tím', bgLight: 'bg-purple-50' },
+            { id: 'pink', class: 'bg-pink-500', textClass: 'text-pink-500', borderClass: 'border-pink-500', name: 'Hồng', bgLight: 'bg-pink-50' }
+        ];
+
+        let config = {
+            rounds: 5,
+            timePerTurn: 30,
+            allowSteal: true,
+            penalizeWrong: true
+        };
+
+        let teams = [];
+        let state = {
+            currentRound: 1,
+            currentTurnIndex: 0,
+            questionsPool: [],
+            currentQuestion: null,
+            timer: null,
+            timeLeft: 0,
+            isStealPhase: false,
+            answeredThisTurn: false
+        };
+
+        // ==========================================
+        // ÂM THANH (SOUND EFFECTS)
+        // ==========================================
+        const sfx = {
+            correct: new Audio('https://assets.mixkit.co/active_storage/sfx/2000/2000-preview.mp3'),
+            wrong: new Audio('https://assets.mixkit.co/active_storage/sfx/2003/2003-preview.mp3'),
+            win: new Audio('https://assets.mixkit.co/active_storage/sfx/195/195-preview.mp3'),
+            cheer: new Audio('https://assets.mixkit.co/active_storage/sfx/2800/2800-preview.mp3'),
+            tick: new Audio('https://assets.mixkit.co/active_storage/sfx/2574/2574-preview.mp3') 
+        };
+
+        function playSound(type) {
+            try {
+                if (sfx[type]) {
+                    sfx[type].currentTime = 0;
+                    sfx[type].play().catch(e => console.log("Trình duyệt chặn phát:", e));
+                }
+            } catch(e) {}
+        }
+
+        // ==========================================
+        // 3. INITIALIZATION & SETUP
+        // ==========================================
+        window.onload = () => {
+            initSetupUI();
+            updateConfigFromDOM();
+            
+            // Xử lý bật âm thanh trên iOS/Android (cần touch event)
+            document.body.addEventListener('touchstart', initAudioContext, {once:true});
+            document.body.addEventListener('click', initAudioContext, {once:true});
+        };
+        
+        function initAudioContext() {
+            Object.values(sfx).forEach(a => {
+                a.volume = 0; a.play().then(()=>a.pause()).catch(()=>{}); a.volume = 1;
+            });
+        }
+
+        function toggleTeacherPanel() {
+            const panel = document.getElementById('teacher-panel');
+            if(panel.classList.contains('hidden')) {
+                panel.classList.remove('hidden');
+                setTimeout(() => { panel.classList.add('scale-100', 'opacity-100'); panel.classList.remove('scale-95', 'opacity-0'); }, 10);
+            } else {
+                panel.classList.add('scale-95', 'opacity-0');
+                panel.classList.remove('scale-100', 'opacity-100');
+                setTimeout(() => panel.classList.add('hidden'), 200);
+            }
+        }
+
+        function updateConfigFromDOM() {
+            config.rounds = parseInt(document.getElementById('cfg-rounds').value);
+            config.timePerTurn = parseInt(document.getElementById('cfg-time').value);
+            config.allowSteal = document.getElementById('cfg-steal').checked;
+            config.penalizeWrong = document.getElementById('cfg-penalty').checked;
+        }
+
+        document.getElementById('cfg-rounds').addEventListener('change', updateConfigFromDOM);
+        document.getElementById('cfg-time').addEventListener('change', updateConfigFromDOM);
+        document.getElementById('cfg-steal').addEventListener('change', updateConfigFromDOM);
+        document.getElementById('cfg-penalty').addEventListener('change', updateConfigFromDOM);
+
+        function initSetupUI() {
+            const container = document.getElementById('team-setup-container');
+            container.innerHTML = '';
+            
+            for (let i = 0; i < 4; i++) {
+                let colorOptions = DEFAULT_COLORS.map(c => 
+                    `<div class="w-6 h-6 md:w-8 md:h-8 rounded-full cursor-pointer border-[3px] md:border-4 hover:scale-110 transition-transform ${i===DEFAULT_COLORS.indexOf(c) ? 'border-slate-800 scale-110 shadow-md' : 'border-transparent'} ${c.class}" 
+                          onclick="selectColor(${i}, '${c.id}', this)" title="${c.name}"></div>`
+                ).join('');
+
+                container.innerHTML += `
+                    <div class="bg-white/95 border-2 border-slate-100 p-2.5 md:p-4 rounded-xl shadow-sm text-left relative overflow-hidden group">
+                        <label class="block text-[10px] md:text-xs font-black text-slate-400 uppercase mb-1">Đội ${i+1}</label>
+                        <input type="text" id="team-name-${i}" value="Đội ${i+1}" class="w-full font-black text-base md:text-xl p-1 border-b-2 border-slate-200 bg-transparent focus:outline-none focus:border-green-500 mb-2 text-slate-700 placeholder-slate-300" placeholder="Tên đội...">
+                        <div class="flex gap-1.5 md:gap-2" id="team-color-${i}" data-color="${DEFAULT_COLORS[i].id}">
+                            ${colorOptions}
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        function selectColor(teamIdx, colorId, element) {
+            const parent = element.parentElement;
+            parent.querySelectorAll('div').forEach(el => {
+                el.classList.remove('border-slate-800', 'scale-110', 'shadow-md');
+                el.classList.add('border-transparent');
+            });
+            element.classList.remove('border-transparent');
+            element.classList.add('border-slate-800', 'scale-110', 'shadow-md');
+            parent.setAttribute('data-color', colorId);
+        }
+
+        // ==========================================
+        // 4. CORE GAME FLOW
+        // ==========================================
+        function startGame() {
+            updateConfigFromDOM();
+            
+            teams = [];
+            for (let i = 0; i < 4; i++) {
+                let nameInput = document.getElementById(`team-name-${i}`).value.trim();
+                // Giới hạn độ dài tên trên mobile để khỏi tràn
+                if(nameInput.length > 15) nameInput = nameInput.substring(0, 15) + '..';
+
+                const colorId = document.getElementById(`team-color-${i}`).getAttribute('data-color');
+                const colorObj = DEFAULT_COLORS.find(c => c.id === colorId);
+                
+                teams.push({
+                    id: i,
+                    name: nameInput || `Đội ${i+1}`,
+                    color: colorObj,
+                    score: 0,
+                    correct: 0,
+                    wrong: 0,
+                    streak: 0
+                });
+            }
+
+            state.currentRound = 1;
+            state.currentTurnIndex = 0;
+            state.questionsPool = [...questionBank].sort(() => Math.random() - 0.5);
+
+            document.getElementById('screen-setup').classList.add('hidden');
+            document.getElementById('screen-end').classList.add('hidden');
+            document.getElementById('screen-game').classList.remove('hidden');
+
+            renderScoreboard();
+            startTurn();
+            showToast("Trận đấu bắt đầu!", "success");
+        }
+
+        function startTurn() {
+            state.answeredThisTurn = false;
+            state.isStealPhase = false;
+            document.getElementById('btn-next-turn').classList.add('hidden');
+            document.getElementById('feedback-area').classList.add('hidden');
+            document.getElementById('steal-overlay').classList.add('hidden');
+
+            const activeTeam = teams[state.currentTurnIndex];
+            
+            document.getElementById('round-info').innerText = `Vòng ${state.currentRound}/${config.rounds}`;
+            document.getElementById('turn-team-name').innerText = activeTeam.name;
+            document.getElementById('turn-team-name').className = `text-base md:text-2xl font-black ${activeTeam.color.textClass} drop-shadow-sm leading-none truncate max-w-[120px] md:max-w-[200px] inline-block`;
+            document.getElementById('turn-banner').className = `glass-panel px-3 py-1.5 md:px-5 md:py-3 rounded-xl md:rounded-2xl flex items-center gap-2 md:gap-4 shadow-sm md:shadow-lg border-l-4 md:border-b-4 md:border-l-0 ${activeTeam.color.borderClass} transform transition-all scale-100 origin-left`;
+            
+            const turnIcon = document.getElementById('turn-icon');
+            if(turnIcon) turnIcon.className = `text-xl md:text-3xl hidden md:block ${activeTeam.color.textClass}`;
+
+            if (state.questionsPool.length === 0) {
+                state.questionsPool = [...questionBank].sort(() => Math.random() - 0.5);
+            }
+            state.currentQuestion = state.questionsPool.pop();
+
+            renderQuestion(state.currentQuestion);
+            startTimer(config.timePerTurn, handleTimeOut);
+            
+            const qc = document.getElementById('question-card');
+            qc.classList.remove('slide-up-anim', 'opacity-0');
+            void qc.offsetWidth; 
+            qc.classList.add('slide-up-anim');
+        }
+
+        function renderQuestion(q) {
+            document.getElementById('question-text').innerText = q.question;
+            const categorySpan = document.getElementById('question-category');
+            if (q.type === 'tf') {
+                categorySpan.innerText = "ĐÚNG / SAI";
+                categorySpan.className = "bg-gradient-to-r from-purple-500 to-pink-500 text-white px-2 py-0.5 md:px-3 md:py-1 rounded-md text-[9px] md:text-xs font-black shadow-sm uppercase tracking-wider leading-none";
+            } else {
+                categorySpan.innerText = "TRẮC NGHIỆM";
+                categorySpan.className = "bg-gradient-to-r from-blue-500 to-cyan-500 text-white px-2 py-0.5 md:px-3 md:py-1 rounded-md text-[9px] md:text-xs font-black shadow-sm uppercase tracking-wider leading-none";
+            }
+
+            const grid = document.getElementById('answers-grid');
+            grid.innerHTML = '';
+            
+            q.options.forEach((opt, index) => {
+                const btn = document.createElement('button');
+                btn.className = "answer-btn relative w-full text-left bg-white border-2 border-slate-200 border-b-[3px] md:border-b-[4px] p-2 md:p-3 rounded-xl text-xs md:text-base font-black text-slate-700 transition-all overflow-hidden flex items-stretch shadow-sm active:border-b-2 active:translate-y-1 touch-manipulation";
+                
+                const prefix = String.fromCharCode(65 + index); // A, B, C, D
+                btn.innerHTML = `
+                    <span class="inline-flex items-center justify-center w-6 h-6 md:w-8 md:h-8 bg-slate-100 rounded-lg text-slate-500 mr-2 text-xs md:text-sm shrink-0 self-start mt-0.5">${prefix}</span> 
+                    <span class="flex-1 break-words whitespace-normal self-center leading-tight">${opt}</span>
+                `;
+                
+                btn.onclick = () => submitAnswer(index, btn);
+                grid.appendChild(btn);
+            });
+        }
+
+        // ==========================================
+        // 5. TIMER LOGIC
+        // ==========================================
+        function startTimer(seconds, onTimeout) {
+            clearInterval(state.timer);
+            state.timeLeft = seconds;
+            updateTimerUI();
+            
+            const ring = document.getElementById('timer-ring');
+            ring.style.transition = 'none';
+            ring.style.strokeDashoffset = '0';
+            void ring.offsetWidth;
+            
+            ring.style.transition = `stroke-dashoffset ${seconds}s linear`;
+            ring.style.strokeDashoffset = '301.6'; 
+            
+            ring.classList.remove('text-red-500');
+            ring.classList.add('text-green-500');
+
+            state.timer = setInterval(() => {
+                state.timeLeft--;
+                updateTimerUI();
+
+                if (state.timeLeft <= 5 && !ring.classList.contains('text-red-500')) {
+                    ring.classList.remove('text-green-500');
+                    ring.classList.add('text-red-500');
+                }
+
+                if (state.timeLeft <= 0) {
+                    clearInterval(state.timer);
+                    onTimeout();
+                }
+            }, 1000);
+        }
+
+        function updateTimerUI() {
+            document.getElementById('timer-text').innerText = state.timeLeft;
+        }
+
+        function stopTimer() {
+            clearInterval(state.timer);
+            const ring = document.getElementById('timer-ring');
+            ring.style.transition = 'none';
+            const total = parseInt(config.timePerTurn) || (state.isStealPhase ? 10 : 30);
+            const percent = state.timeLeft / total;
+            const offset = 301.6 - (301.6 * percent);
+            ring.style.strokeDashoffset = offset;
+        }
+
+        function handleTimeOut() {
+            if (state.answeredThisTurn) return;
+            state.answeredThisTurn = true;
+            
+            playSound('wrong');
+
+            const activeTeam = teams[state.currentTurnIndex];
+            activeTeam.wrong++;
+            activeTeam.streak = 0;
+            if (config.penalizeWrong) {
+                activeTeam.score -= 5;
+            }
+
+            showFeedback(false, "HẾT GIỜ!", -5, activeTeam);
+            highlightCorrectAnswer();
+            renderScoreboard();
+            
+            document.getElementById('btn-next-turn').classList.remove('hidden');
+        }
+
+        // ==========================================
+        // 6. ANSWER LOGIC
+        // ==========================================
+        function submitAnswer(selectedIndex, btnElement) {
+            if (state.answeredThisTurn) return;
+            state.answeredThisTurn = true;
+            stopTimer();
+
+            const isCorrect = (selectedIndex === state.currentQuestion.correct);
+            const activeTeam = teams[state.currentTurnIndex];
+            let pointsEarned = 0;
+            let msg = "";
+
+            disableAllButtons();
+
+            if (isCorrect) {
+                playSound('correct');
+                btnElement.classList.replace('border-slate-200', 'border-green-500');
+                btnElement.classList.replace('text-slate-700', 'text-green-700');
+                btnElement.classList.add('bg-green-50', 'correct-anim');
+                
+                activeTeam.correct++;
+                activeTeam.streak++;
+                pointsEarned += 10;
+                msg = "ĐÚNG! (+10đ)";
+
+                if (state.timeLeft >= config.timePerTurn / 2) {
+                    pointsEarned += 5;
+                    msg += " | NHANH: +5đ";
+                    showToast("Trả lời siêu tốc!", "success");
+                }
+
+                if (activeTeam.streak > 0 && activeTeam.streak % 3 === 0) {
+                    pointsEarned += 10;
+                    msg += " | COMBO: +10đ";
+                    showToast(`Combo x${activeTeam.streak} câu đúng!`, "success");
+                }
+
+                activeTeam.score += pointsEarned;
+                showFeedback(true, msg, pointsEarned, activeTeam);
+                renderScoreboard();
+                document.getElementById('btn-next-turn').classList.remove('hidden');
+
+            } else {
+                playSound('wrong');
+                btnElement.classList.replace('border-slate-200', 'border-red-500');
+                btnElement.classList.replace('text-slate-700', 'text-red-700');
+                btnElement.classList.add('bg-red-50', 'wrong-anim');
+                
+                if (!config.allowSteal) {
+                    highlightCorrectAnswer();
+                }
+
+                activeTeam.wrong++;
+                activeTeam.streak = 0;
+                
+                if (config.penalizeWrong) {
+                    pointsEarned = -5;
+                    activeTeam.score += pointsEarned;
+                    msg = "SAI! (-5đ)";
+                } else {
+                    msg = "CHƯA ĐÚNG!";
+                }
+
+                showFeedback(false, msg, pointsEarned, activeTeam);
+                renderScoreboard();
+
+                if (config.allowSteal) {
+                    setTimeout(startStealPhase, 1500);
+                } else {
+                    document.getElementById('btn-next-turn').classList.remove('hidden');
+                }
+            }
+        }
+
+        function highlightCorrectAnswer() {
+            const btns = document.querySelectorAll('.answer-btn');
+            const correctBtn = btns[state.currentQuestion.correct];
+            if(correctBtn) {
+                correctBtn.classList.remove('border-slate-200', 'border-red-500', 'bg-red-50', 'text-slate-700', 'text-red-700');
+                correctBtn.classList.add('border-green-500', 'bg-green-100', 'text-green-800', 'correct-anim');
+                const span = correctBtn.querySelector('span');
+                if(span) span.innerHTML = '<i class="fa-solid fa-check text-green-600"></i>';
+            }
+        }
+
+        function disableAllButtons() {
+            const btns = document.querySelectorAll('.answer-btn');
+            btns.forEach(b => {
+                b.disabled = true;
+                b.classList.remove('active:translate-y-1', 'active:border-b-2');
+                b.classList.add('opacity-80', 'cursor-not-allowed');
+            });
+        }
+
+        function showFeedback(isCorrect, titleMsg, points, team) {
+            const fb = document.getElementById('feedback-area');
+            fb.classList.remove('hidden', 'bg-green-50', 'border-green-400', 'text-green-700', 'bg-red-50', 'border-red-400', 'text-red-700');
+            
+            if (isCorrect) {
+                fb.classList.add('bg-green-50', 'border-green-400', 'text-green-700');
+            } else {
+                fb.classList.add('bg-red-50', 'border-red-400', 'text-red-700');
+            }
+
+            const explainHtml = state.currentQuestion.explanation ? `<p class="text-[11px] md:text-sm font-bold mt-1.5 text-slate-600 opacity-90 block w-full break-words whitespace-normal leading-snug"><i class="fa-solid fa-lightbulb text-yellow-500 mr-1"></i> ${state.currentQuestion.explanation}</p>` : '';
+            
+            fb.innerHTML = `
+                <div class="flex items-center justify-center gap-1.5 md:gap-2 flex-wrap">
+                    <i class="fa-solid ${isCorrect ? 'fa-circle-check text-lg md:text-2xl' : 'fa-circle-xmark text-lg md:text-2xl'}"></i>
+                    <span class="break-words whitespace-normal">${titleMsg}</span>
+                </div>
+                ${explainHtml}
+            `;
+        }
+
+        // ==========================================
+        // 7. STEAL MECHANIC
+        // ==========================================
+        let stealTimerInterval;
+        function startStealPhase() {
+            state.isStealPhase = true;
+            const overlay = document.getElementById('steal-overlay');
+            overlay.classList.remove('hidden');
+            
+            const btnContainer = document.getElementById('steal-buttons');
+            btnContainer.innerHTML = '';
+
+            teams.forEach((team, index) => {
+                if (index !== state.currentTurnIndex) {
+                    const btn = document.createElement('button');
+                    btn.className = `btn-3d px-3 py-2 md:px-6 md:py-4 rounded-xl font-black text-xs md:text-xl text-white shadow-md ${team.color.class} border-2 border-white flex-1 min-w-[80px] md:min-w-[150px] break-words whitespace-normal touch-manipulation uppercase`;
+                    btn.innerHTML = `${team.name} CƯỚP`;
+                    btn.onclick = () => handleStealAttempt(index);
+                    btnContainer.appendChild(btn);
+                }
+            });
+
+            const btnSkip = document.createElement('button');
+            btnSkip.className = `btn-3d px-3 py-2 md:px-6 md:py-4 rounded-xl font-black text-xs md:text-xl text-slate-500 bg-slate-200 border-2 border-slate-300 flex-1 min-w-[80px] md:min-w-[150px] touch-manipulation uppercase`;
+            btnSkip.innerHTML = `BỎ QUA`;
+            btnSkip.onclick = endStealPhase;
+            btnContainer.appendChild(btnSkip);
+
+            let timeLeft = 10;
+            document.getElementById('steal-timer').innerText = timeLeft;
+            playSound('tick');
+            
+            clearInterval(stealTimerInterval);
+            stealTimerInterval = setInterval(() => {
+                timeLeft--;
+                document.getElementById('steal-timer').innerText = timeLeft;
+                if (timeLeft > 0) playSound('tick');
+                if (timeLeft <= 0) {
+                    clearInterval(stealTimerInterval);
+                    endStealPhase();
+                }
+            }, 1000);
+        }
+
+        function handleStealAttempt(stealingTeamIndex) {
+            clearInterval(stealTimerInterval);
+            document.getElementById('steal-overlay').classList.add('hidden');
+            
+            const stealer = teams[stealingTeamIndex];
+            showToast(`${stealer.name} cướp!`, "warning");
+
+            const btns = document.querySelectorAll('.answer-btn');
+            btns.forEach((b, idx) => {
+                if (!b.classList.contains('border-red-500')) {
+                    b.disabled = false;
+                    b.classList.remove('opacity-80', 'cursor-not-allowed');
+                    b.classList.add('cursor-pointer', 'active:translate-y-1', 'active:border-b-2');
+                    
+                    b.onclick = () => {
+                        const isCorrect = (idx === state.currentQuestion.correct);
+                        disableAllButtons();
+                        
+                        if (isCorrect) {
+                            playSound('correct');
+                            b.classList.replace('border-slate-200', 'border-green-500');
+                            b.classList.add('bg-green-50');
+                            stealer.score += 5;
+                            stealer.correct++;
+                            showFeedback(true, `CƯỚP THÀNH CÔNG! (+5đ)`, 5, stealer);
+                        } else {
+                            playSound('wrong');
+                            b.classList.replace('border-slate-200', 'border-red-500');
+                            b.classList.add('bg-red-50');
+                            stealer.score -= 2;
+                            showFeedback(false, `CƯỚP THẤT BẠI! (-2đ)`, -2, stealer);
+                            highlightCorrectAnswer();
+                        }
+                        renderScoreboard();
+                        document.getElementById('btn-next-turn').classList.remove('hidden');
+                    };
+                }
+            });
+        }
+
+        function endStealPhase() {
+            clearInterval(stealTimerInterval);
+            document.getElementById('steal-overlay').classList.add('hidden');
+            highlightCorrectAnswer();
+            document.getElementById('btn-next-turn').classList.remove('hidden');
+        }
+
+        // ==========================================
+        // 8. TURN & ROUND MANAGEMENT
+        // ==========================================
+        function nextTurn() {
+            const qc = document.getElementById('question-card');
+            qc.classList.remove('slide-up-anim');
+            qc.classList.add('opacity-0');
+
+            setTimeout(() => {
+                state.currentTurnIndex++;
+
+                if (state.currentTurnIndex >= 4) {
+                    state.currentTurnIndex = 0;
+                    state.currentRound++;
+
+                    if (state.currentRound > config.rounds) {
+                        endGame();
+                        return;
+                    }
+                }
+                
+                startTurn();
+            }, 300);
+        }
+
+        function endGame() {
+            document.getElementById('screen-game').classList.add('hidden');
+            const endScreen = document.getElementById('screen-end');
+            endScreen.classList.remove('hidden');
+
+            playSound('win');
+            setTimeout(() => playSound('cheer'), 400);
+
+            const sortedTeams = [...teams].sort((a, b) => b.score - a.score);
+            const podiumCont = document.getElementById('podium-container');
+            podiumCont.innerHTML = '';
+            
+            const order = [1, 0, 2];
+            const heights = ['h-20 md:h-28', 'h-28 md:h-36', 'h-16 md:h-20'];
+            const medals = ['🥈', '🏆', '🥉'];
+            const mColors = ['text-slate-200', 'text-yellow-400', 'text-amber-600'];
+
+            order.forEach((idx, i) => {
+                if (sortedTeams[idx]) {
+                    const t = sortedTeams[idx];
+                    podiumCont.innerHTML += `
+                        <div class="flex flex-col items-center justify-end w-20 md:w-28 animate-slide-up" style="animation: slideUp 0.8s ease ${i*0.2}s both">
+                            <div class="text-3xl md:text-5xl mb-1 animate-bounce ${mColors[i]} drop-shadow-md">${medals[i]}</div>
+                            <div class="font-black text-white text-[10px] md:text-sm mb-1 truncate w-full text-center">${t.name}</div>
+                            <div class="w-full ${heights[i]} ${t.color.class} rounded-t-lg shadow-lg border-t-2 border-white/50 flex justify-center pt-2 relative overflow-hidden">
+                                <div class="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent"></div>
+                                <span class="text-white font-black text-lg md:text-2xl relative z-10">${t.score}</span>
+                            </div>
+                        </div>
+                    `;
+                }
+            });
+
+            const listCont = document.getElementById('final-ranking-list');
+            listCont.innerHTML = '';
+            sortedTeams.forEach((t, i) => {
+                listCont.innerHTML += `
+                    <div class="flex items-center justify-between p-1.5 md:p-2 rounded-lg bg-white/10 border border-white/20">
+                        <div class="flex items-center gap-1.5 md:gap-2 min-w-0">
+                            <div class="w-5 h-5 md:w-8 md:h-8 rounded-full flex items-center justify-center font-black text-[10px] md:text-base bg-slate-800 text-white shrink-0">${i+1}</div>
+                            <div class="font-black text-xs md:text-base text-white truncate max-w-[70px] md:max-w-[150px]">${t.name}</div>
+                        </div>
+                        <div class="flex items-center gap-1.5 md:gap-3 shrink-0">
+                            <div class="text-[9px] md:text-xs font-bold bg-green-500/20 text-green-300 px-1.5 py-0.5 rounded" title="Đúng"><i class="fa-solid fa-check mr-0.5"></i>${t.correct}</div>
+                            <div class="text-[9px] md:text-xs font-bold bg-red-500/20 text-red-300 px-1.5 py-0.5 rounded" title="Sai"><i class="fa-solid fa-xmark mr-0.5"></i>${t.wrong}</div>
+                            <div class="font-black text-xs md:text-lg ${t.color.textClass} bg-white px-2 py-0.5 rounded min-w-[35px] md:min-w-[50px] text-center shadow-md">${t.score}</div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            triggerConfetti();
+        }
+
+        // ==========================================
+        // 9. UI HELPERS
+        // ==========================================
+        function renderScoreboard() {
+            const container = document.getElementById('scoreboard-container');
+            container.innerHTML = '';
+            
+            const ranked = [...teams].sort((a, b) => b.score - a.score);
+
+            teams.forEach(team => {
+                const rank = ranked.findIndex(t => t.id === team.id) + 1;
+                const isTurn = team.id === teams[state.currentTurnIndex].id;
+                
+                let streakHtml = '';
+                if (team.streak >= 2) {
+                    streakHtml = `<span class="text-[8px] md:text-xs bg-orange-100 text-orange-600 px-1.5 py-0.5 rounded-md ml-1 font-black animate-pulse whitespace-nowrap"><i class="fa-solid fa-fire"></i> x${team.streak}</span>`;
+                }
+
+                container.innerHTML += `
+                    <div class="relative p-1.5 md:p-3 rounded-lg md:rounded-xl border md:border-2 transition-all duration-300 ${isTurn ? `border-${team.color.id}-500 shadow-md ${team.color.bgLight} scale-[1.02] md:scale-100` : 'border-slate-200 bg-white/90'} flex flex-col justify-between">
+                        ${isTurn ? `<div class="hidden md:block absolute -left-3 top-1/2 -translate-y-1/2 text-${team.color.id}-500 text-2xl drop-shadow-md animate-pulse"><i class="fa-solid fa-caret-right"></i></div>` : ''}
+                        
+                        <div class="flex justify-between items-start mb-1 md:mb-2 w-full min-w-0">
+                            <div class="flex items-center w-full min-w-0">
+                                <div class="hidden md:block w-3 h-3 rounded-full ${team.color.class} mr-1.5 shrink-0"></div>
+                                <span class="font-black text-[11px] md:text-sm text-slate-700 truncate pr-1">${team.name}</span>
+                                ${streakHtml}
+                            </div>
+                        </div>
+                        
+                        <div class="flex justify-between items-end w-full mt-auto">
+                            <div class="text-[9px] md:text-xs font-bold text-slate-500 bg-white px-1 py-0.5 rounded flex gap-1.5 md:gap-2">
+                                <span class="text-green-500"><i class="fa-solid fa-check"></i> ${team.correct}</span>
+                                <span class="text-red-400"><i class="fa-solid fa-xmark"></i> ${team.wrong}</span>
+                            </div>
+                            <div class="text-sm md:text-2xl font-black ${team.color.textClass} leading-none mt-1 md:mt-0">${team.score}</div>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function showToast(msg, type = "info") {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            let color = "bg-blue-500";
+            let icon = "fa-circle-info";
+            if (type === "success") { color = "bg-green-500"; icon = "fa-check-circle"; }
+            if (type === "warning") { color = "bg-yellow-400"; icon = "fa-bolt"; text="text-yellow-900"; }
+            
+            const textColor = type === "warning" ? "text-yellow-900" : "text-white";
+
+            toast.className = `${color} ${textColor} px-3 py-2 md:px-5 md:py-3 rounded-lg md:rounded-xl shadow-lg flex items-center justify-center gap-2 transform -translate-y-10 md:translate-y-10 opacity-0 transition-all duration-300 font-black text-xs md:text-base border md:border-2 border-white/20`;
+            toast.innerHTML = `<i class="fa-solid ${icon}"></i> <span>${msg}</span>`;
+            
+            container.appendChild(toast);
+            
+            setTimeout(() => toast.classList.remove('-translate-y-10', 'md:translate-y-10', 'opacity-0'), 10);
+            setTimeout(() => {
+                toast.classList.add('opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 2500);
+        }
+
+        function triggerConfetti() {
+            var duration = 2 * 1000;
+            var animationEnd = Date.now() + duration;
+            var defaults = { startVelocity: 20, spread: 360, ticks: 40, zIndex: 100 };
+
+            function randomInRange(min, max) { return Math.random() * (max - min) + min; }
+
+            var interval = setInterval(function() {
+                var timeLeft = animationEnd - Date.now();
+                if (timeLeft <= 0) { return clearInterval(interval); }
+                var particleCount = 15 * (timeLeft / duration);
+                
+                confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 } }));
+                confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 } }));
+            }, 300);
+        }
+
+        // ==========================================
+        // 10. GAME CONTROLS
+        // ==========================================
+        function playAgain() {
+            teams.forEach(t => { t.score = 0; t.correct = 0; t.wrong = 0; t.streak = 0; });
+            state.currentRound = 1;
+            state.currentTurnIndex = 0;
+            state.questionsPool = [...questionBank].sort(() => Math.random() - 0.5);
+
+            document.getElementById('screen-end').classList.add('hidden');
+            document.getElementById('screen-game').classList.remove('hidden');
+            
+            renderScoreboard();
+            startTurn();
+        }
+
+        function newGame() {
+            document.getElementById('screen-end').classList.add('hidden');
+            document.getElementById('screen-game').classList.add('hidden');
+            document.getElementById('screen-setup').classList.remove('hidden');
+            initSetupUI();
+        }
+
+        function forceResetGame() {
+            if(confirm("Làm lại từ đầu? Mọi điểm số sẽ bị xóa.")) {
+                stopTimer();
+                toggleTeacherPanel();
+                newGame();
+            }
+        }
+    </script>
+</body>
+</html>
